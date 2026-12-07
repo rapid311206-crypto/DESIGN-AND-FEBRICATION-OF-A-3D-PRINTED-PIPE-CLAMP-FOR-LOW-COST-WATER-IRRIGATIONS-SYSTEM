@@ -1,0 +1,96 @@
+// Smoothness level for round objects
+$fn = 64;
+
+// --- FIXED PIPING DIMENSIONS --- //
+// Inner radius set to 13.5mm (27mm diameter) to perfectly grab a standard 3/4" home water supply pipe.
+pipe_r = 13.5;
+outer_r = pipe_r + 6.5; // Strong 6.5mm wall thickness around the pipe
+
+// --- BOLT & NUT HARDWARE (M6 Standard Horizontal) ---
+bolt_r = 3.25;  // M6 bolt clearance hole diameter (6.5mm)
+nut_r = 5.9;    // M6 hex nut point-to-center radius (~10mm flat-to-flat)
+nut_d = 5.5;    // Depth for hex nut embedding
+head_r = 6.0;   // M6 screw head pocket clearance radius
+head_d = 5.0;   // Deep pocket to make screw sit perfectly flush
+
+// --- HINGE PARAMETERS ---
+hinge_pin_r = 2.0;    // 4mm diameter hinge pin axis
+hinge_outer_r = 5.5;  // Thick hinge loops for plastic durability
+
+
+// --- RENDER BOTH HALVES SIDE-BY-SIDE ---
+// Bottom piece on the left side
+translate([-30, 0, 0]) bottom_half();
+
+// Top piece on the right side
+translate([30, 0, 0]) top_half();
+
+
+// === 1. BOTTOM HALF MODULE ===
+module bottom_half() {
+    difference() {
+        union() {
+            // Main half cylinder body cut perfectly at Y=0
+            difference() {
+                cylinder(r=outer_r, h=20, center=true);
+                // Cuts away the front half (Y > 0) leaving a clean semi-circle in the back (Y < 0)
+                translate([0, outer_r, 0]) cube([outer_r*2 + 2, outer_r*2, 22], center=true);
+            }
+            
+            // Right-side locking flange tab (Rotated for Horizontal Fastening)
+            // Stretches along the back (Y < 0) to allow a horizontal screw path
+            translate([outer_r + 3, -6, 0]) cube([6, 12, 20], center=true);
+            
+            // Left-side HINGE Knuckles (Two FULL outer loops)
+            translate([-(outer_r + 2), 0, -7]) cylinder(r=hinge_outer_r, h=6, center=true);
+            translate([-(outer_r + 2), 0, 7]) cylinder(r=hinge_outer_r, h=6, center=true);
+        }
+        
+        // Subtract Center Pipe Space
+        cylinder(r=pipe_r, h=22, center=true);
+        
+        // --- HORIZONTAL FASTENER CUTS (BOTTOM HALF) ---
+        // Horizontal Bolt Hole Channel (Drills through the flange along Y-axis)
+        translate([outer_r + 3, 0, 0]) rotate([90, 0, 0]) cylinder(r=bolt_r, h=30, center=true);
+        
+        // Hex Nut Trap embedded on the backside face of the flange
+        translate([outer_r + 3, -12.01 + nut_d, 0]) rotate([90, 30, 0]) cylinder(r=nut_r, h=nut_d, $fn=6);
+        
+        // Hinge Interlocking Pin Holes
+        translate([-(outer_r + 2), 0, 0]) cylinder(r=hinge_pin_r, h=22, center=true);
+    }
+}
+
+// === 2. TOP HALF MODULE ===
+module top_half() {
+    difference() {
+        union() {
+            // Main half cylinder body cut perfectly at Y=0
+            difference() {
+                cylinder(r=outer_r, h=20, center=true);
+                // Cuts away the back half (Y < 0) leaving a clean semi-circle in the front (Y > 0)
+                translate([0, -outer_r, 0]) cube([outer_r*2 + 2, outer_r*2, 22], center=true);
+            }
+            
+            // Right-side locking flange tab (Rotated for Horizontal Fastening)
+            // Stretches along the front (Y > 0) to meet the bottom half flange cleanly
+            translate([outer_r + 3, 6, 0]) cube([6, 12, 20], center=true);
+            
+            // Left-side HINGE Knuckle (Single FULL center loop)
+            translate([-(outer_r + 2), 0, 0]) cylinder(r=hinge_outer_r, h=7.2, center=true);
+        }
+        
+        // Subtract Center Pipe Space
+        cylinder(r=pipe_r, h=22, center=true);
+        
+        // --- HORIZONTAL FASTENER CUTS (TOP HALF) ---
+        // Horizontal Bolt Hole Channel (Drills through the flange along Y-axis)
+        translate([outer_r + 3, 0, 0]) rotate([90, 0, 0]) cylinder(r=bolt_r, h=30, center=true);
+        
+        // Bolt Head Pocket/Countersink on the frontside face of the flange
+        translate([outer_r + 3, 12.01, 0]) rotate([90, 0, 0]) cylinder(r=head_r, h=head_d);
+        
+        // Center Hinge Axis Hole
+        translate([-(outer_r + 2), 0, 0]) cylinder(r=hinge_pin_r, h=22, center=true);
+    }
+}
